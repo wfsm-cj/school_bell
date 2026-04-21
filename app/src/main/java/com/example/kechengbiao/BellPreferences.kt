@@ -82,18 +82,26 @@ class BellPreferences(context: Context) {
         prefs.edit().putString(KEY_PERIODS, arr.toString()).apply()
     }
 
-    /** 上午 4 节、下午 4 节、晚上 2 节，时间可按需改 */
+    /** 将课表恢复为应用内置的默认时间（与首次安装时相同），并写入本地 */
+    fun resetPeriodsToBuiltInDefault() {
+        setPeriods(defaultPeriods())
+    }
+
+    /**
+     * 内置默认课表（与「重置为默认时间」一致）。
+     * 上午/下午多为 45 分钟一节；晚自习第一节 60 分钟、第二节 90 分钟。
+     */
     private fun defaultPeriods(): List<BellPeriod> = listOf(
         BellPeriod(8, 0, 8, 45),
         BellPeriod(8, 55, 9, 40),
-        BellPeriod(10, 0, 10, 45),
-        BellPeriod(10, 55, 11, 40),
+        BellPeriod(10, 10, 10, 55),
+        BellPeriod(11, 5, 11, 50),
         BellPeriod(14, 0, 14, 45),
         BellPeriod(14, 55, 15, 40),
-        BellPeriod(16, 0, 16, 45),
-        BellPeriod(16, 55, 17, 40),
-        BellPeriod(19, 0, 19, 45),
-        BellPeriod(19, 55, 20, 40),
+        BellPeriod(15, 50, 16, 35),
+        BellPeriod(16, 45, 17, 30),
+        BellPeriod(19, 0, 20, 0),
+        BellPeriod(20, 10, 21, 40),
     )
 
     companion object {

@@ -1,5 +1,9 @@
 <resources>
     <string name="app_name">课程铃</string>
+    <string name="tab_general">通用</string>
+    <string name="tab_alarm">闹钟</string>
+    <string name="tab_general_hint">时段开关、铃声与中断播放</string>
+    <string name="tab_alarm_hint">节次时间与系统闹钟权限</string>
     <string name="switch_morning">上午打铃（4 节）</string>
     <string name="switch_afternoon">下午打铃（4 节）</string>
     <string name="switch_evening">晚上打铃（2 节）</string>
@@ -15,7 +19,10 @@
     <string name="period_evening_fmt">晚上 第 %1$d 节</string>
     <string name="btn_class_start">上课</string>
     <string name="btn_class_end">下课</string>
+    <string name="btn_reset_default_times">重置为默认时间</string>
+    <string name="msg_reset_default_success">已恢复为默认课表时间</string>
     <string name="btn_save_reschedule">保存并重排闹钟</string>
+    <string name="msg_save_success">保存成功</string>
     <string name="btn_alarm_permission">闹钟与电池设置</string>
     <string name="channel_ring_name">打铃播报</string>
     <string name="notify_ring_title">课程铃</string>
