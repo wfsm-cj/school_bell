@@ -18,23 +18,16 @@ import androidx.core.app.ActivityCompat
 import androidx.core.content.ContextCompat
 import androidx.core.view.ViewCompat
 import androidx.core.view.WindowInsetsCompat
+import androidx.recyclerview.widget.LinearLayoutManager
+import androidx.recyclerview.widget.RecyclerView
 import com.google.android.material.button.MaterialButton
 import com.google.android.material.switchmaterial.SwitchMaterial
 
 class MainActivity : AppCompatActivity() {
 
     private lateinit var prefs: BellPreferences
+    private lateinit var periodsAdapter: PeriodsAdapter
     private val periods = mutableListOf<BellPeriod>()
-
-    private val periodStarts: Array<MaterialButton> by lazy {
-        arrayOf(findViewById(R.id.btn_p0_start), findViewById(R.id.btn_p1_start), findViewById(R.id.btn_p2_start), findViewById(R.id.btn_p3_start))
-    }
-    private val periodEnds: Array<MaterialButton> by lazy {
-        arrayOf(findViewById(R.id.btn_p0_end), findViewById(R.id.btn_p1_end), findViewById(R.id.btn_p2_end), findViewById(R.id.btn_p3_end))
-    }
-    private val periodTitles: Array<TextView> by lazy {
-        arrayOf(findViewById(R.id.tv_period_0), findViewById(R.id.tv_period_1), findViewById(R.id.tv_period_2), findViewById(R.id.tv_period_3))
-    }
 
     private val pickStartAudio = registerForActivityResult(ActivityResultContracts.StartActivityForResult()) { result ->
         result.data?.data?.let { uri ->
@@ -75,16 +68,32 @@ class MainActivity : AppCompatActivity() {
         }
 
         prefs = BellPreferences(this)
-        periods.clear()
-        periods.addAll(prefs.getPeriods())
         normalizePeriods()
 
-        findViewById<SwitchMaterial>(R.id.switch_enable).apply {
-            isChecked = prefs.isBroadcastEnabled()
-            setOnCheckedChangeListener { _, checked ->
-                prefs.setBroadcastEnabled(checked)
+        findViewById<SwitchMaterial>(R.id.switch_morning).apply {
+            isChecked = prefs.isMorningEnabled()
+            setOnCheckedChangeListener { _, c ->
+                prefs.setMorningEnabled(c)
                 BellScheduler.scheduleAll(this@MainActivity)
             }
+        }
+        findViewById<SwitchMaterial>(R.id.switch_afternoon).apply {
+            isChecked = prefs.isAfternoonEnabled()
+            setOnCheckedChangeListener { _, c ->
+                prefs.setAfternoonEnabled(c)
+                BellScheduler.scheduleAll(this@MainActivity)
+            }
+        }
+        findViewById<SwitchMaterial>(R.id.switch_evening).apply {
+            isChecked = prefs.isEveningEnabled()
+            setOnCheckedChangeListener { _, c ->
+                prefs.setEveningEnabled(c)
+                BellScheduler.scheduleAll(this@MainActivity)
+            }
+        }
+
+        findViewById<MaterialButton>(R.id.btn_stop_ring).setOnClickListener {
+            RingingService.stop(this)
         }
 
         findViewById<MaterialButton>(R.id.btn_pick_start).setOnClickListener {
@@ -94,15 +103,12 @@ class MainActivity : AppCompatActivity() {
             startAudioPicker(pickEndAudio)
         }
 
-        for (i in 0 until 4) {
-            val idx = i
-            periodStarts[idx].setOnClickListener {
-                showTimePicker(idx, isStart = true)
-            }
-            periodEnds[idx].setOnClickListener {
-                showTimePicker(idx, isStart = false)
-            }
-            periodTitles[idx].text = getString(R.string.period_label, idx + 1)
+        periodsAdapter = PeriodsAdapter(periods) { index, isStart ->
+            showTimePicker(index, isStart)
+        }
+        findViewById<RecyclerView>(R.id.recycler_periods).apply {
+            layoutManager = LinearLayoutManager(this@MainActivity)
+            adapter = periodsAdapter
         }
 
         findViewById<MaterialButton>(R.id.btn_save).setOnClickListener {
@@ -125,9 +131,9 @@ class MainActivity : AppCompatActivity() {
             startActivity(Intent(Settings.ACTION_APPLICATION_DETAILS_SETTINGS).setData(Uri.parse("package:$packageName")))
         }
 
-        refreshTimeButtons()
         refreshAudioHints()
         maybeAskNotificationPermission()
+        BellScheduler.scheduleAll(this)
     }
 
     private fun maybeAskNotificationPermission() {
@@ -165,23 +171,11 @@ class MainActivity : AppCompatActivity() {
             if (prefs.getEndRingtoneUri() != null) getString(R.string.tone_selected) else getString(R.string.tone_not_set)
     }
 
-    private fun refreshTimeButtons() {
-        for (i in 0 until 4) {
-            val p = periods[i]
-            periodStarts[i].text = "${getString(R.string.btn_class_start)} ${fmt(p.startHour, p.startMinute)}"
-            periodEnds[i].text = "${getString(R.string.btn_class_end)} ${fmt(p.endHour, p.endMinute)}"
-        }
-    }
-
-    private fun fmt(h: Int, m: Int): String = String.format("%02d:%02d", h, m)
-
-    /** 界面固定为 4 节课，数据不足时补齐、过多时截断 */
     private fun normalizePeriods() {
-        val list = periods.toList()
+        val saved = prefs.getPeriods()
         periods.clear()
-        val def = BellPeriod(8, 0, 9, 0)
-        for (i in 0 until 4) {
-            periods.add(list.getOrElse(i) { def })
+        for (i in 0 until ScheduleSlots.PERIOD_COUNT) {
+            periods.add(saved.getOrElse(i) { BellPeriod(8, 0, 9, 0) })
         }
     }
 
@@ -197,7 +191,7 @@ class MainActivity : AppCompatActivity() {
                 } else {
                     p.copy(endHour = h, endMinute = mi)
                 }
-                refreshTimeButtons()
+                periodsAdapter.refreshIndex(periodIndex)
             },
             hour,
             minute,

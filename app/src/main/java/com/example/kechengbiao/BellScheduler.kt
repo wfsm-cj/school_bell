@@ -22,11 +22,11 @@ object BellScheduler {
         val appContext = context.applicationContext
         val bellPrefs = BellPreferences(appContext)
         cancelAll(appContext)
-        if (!bellPrefs.isBroadcastEnabled()) return
 
         val am = appContext.getSystemService(AlarmManager::class.java)
         val periods = bellPrefs.getPeriods()
         for (i in periods.indices) {
+            if (!ScheduleSlots.isPeriodEnabled(bellPrefs, i)) continue
             val p = periods[i]
             scheduleOne(am, appContext, i, p.startHour, p.startMinute, false)
             scheduleOne(am, appContext, i, p.endHour, p.endMinute, true)
@@ -113,8 +113,7 @@ object BellScheduler {
     fun cancelAll(context: Context) {
         val appContext = context.applicationContext
         val am = appContext.getSystemService(AlarmManager::class.java)
-        val count = BellPreferences(appContext).getPeriods().size
-        for (i in 0 until count) {
+        for (i in 0 until ScheduleSlots.PERIOD_COUNT) {
             cancelOne(am, appContext, i, false)
             cancelOne(am, appContext, i, true)
         }

@@ -12,12 +12,14 @@ import android.media.RingtoneManager
 import android.net.Uri
 import android.os.Build
 import android.os.IBinder
+import android.os.PowerManager
 import androidx.core.app.NotificationCompat
 import androidx.core.content.ContextCompat
 
 class RingingService : Service() {
 
     private var player: MediaPlayer? = null
+    private var wakeLock: PowerManager.WakeLock? = null
 
     override fun onBind(intent: Intent?): IBinder? = null
 
@@ -55,9 +57,11 @@ class RingingService : Service() {
         }
 
         releasePlayer()
+        acquireCpuWakeLock()
         val mp = MediaPlayer()
         player = mp
         try {
+            mp.setWakeMode(applicationContext, PowerManager.PARTIAL_WAKE_LOCK)
             mp.setAudioAttributes(
                 AudioAttributes.Builder()
                     .setUsage(AudioAttributes.USAGE_ALARM)
@@ -74,6 +78,7 @@ class RingingService : Service() {
         } catch (_: Exception) {
             try {
                 mp.reset()
+                mp.setWakeMode(applicationContext, PowerManager.PARTIAL_WAKE_LOCK)
                 mp.setDataSource(applicationContext, RingtoneManager.getDefaultUri(RingtoneManager.TYPE_ALARM))
                 mp.prepare()
                 mp.setOnCompletionListener {
@@ -88,6 +93,7 @@ class RingingService : Service() {
     }
 
     private fun stopForegroundAndSelf() {
+        releaseWakeLock()
         if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.N) {
             stopForeground(STOP_FOREGROUND_REMOVE)
         } else {
@@ -99,7 +105,25 @@ class RingingService : Service() {
 
     override fun onDestroy() {
         releasePlayer()
+        releaseWakeLock()
         super.onDestroy()
+    }
+
+    private fun acquireCpuWakeLock() {
+        releaseWakeLock()
+        val pm = getSystemService(Context.POWER_SERVICE) as PowerManager
+        wakeLock = pm.newWakeLock(PowerManager.PARTIAL_WAKE_LOCK, "kechengbiao:RingingService").apply {
+            setReferenceCounted(false)
+            acquire(10 * 60 * 1000L)
+        }
+    }
+
+    private fun releaseWakeLock() {
+        try {
+            wakeLock?.let { if (it.isHeld) it.release() }
+        } catch (_: Exception) {
+        }
+        wakeLock = null
     }
 
     private fun releasePlayer() {
@@ -114,6 +138,7 @@ class RingingService : Service() {
             }
         }
         player = null
+        releaseWakeLock()
     }
 
     private fun createChannel() {
@@ -137,6 +162,12 @@ class RingingService : Service() {
                 putExtra(EXTRA_IS_END, isEnd)
             }
             ContextCompat.startForegroundService(context, i)
+        }
+
+        /** 停止播放并结束前台服务 */
+        fun stop(context: Context) {
+            val app = context.applicationContext
+            app.stopService(Intent(app, RingingService::class.java))
         }
     }
 }

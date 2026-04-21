@@ -10,10 +10,22 @@ class BellPreferences(context: Context) {
     private val prefs: SharedPreferences =
         context.getSharedPreferences(PREFS_NAME, Context.MODE_PRIVATE)
 
-    fun isBroadcastEnabled(): Boolean = prefs.getBoolean(KEY_ENABLED, true)
+    fun isMorningEnabled(): Boolean = prefs.getBoolean(KEY_MORNING, true)
 
-    fun setBroadcastEnabled(enabled: Boolean) {
-        prefs.edit().putBoolean(KEY_ENABLED, enabled).apply()
+    fun setMorningEnabled(enabled: Boolean) {
+        prefs.edit().putBoolean(KEY_MORNING, enabled).apply()
+    }
+
+    fun isAfternoonEnabled(): Boolean = prefs.getBoolean(KEY_AFTERNOON, true)
+
+    fun setAfternoonEnabled(enabled: Boolean) {
+        prefs.edit().putBoolean(KEY_AFTERNOON, enabled).apply()
+    }
+
+    fun isEveningEnabled(): Boolean = prefs.getBoolean(KEY_EVENING, true)
+
+    fun setEveningEnabled(enabled: Boolean) {
+        prefs.edit().putBoolean(KEY_EVENING, enabled).apply()
     }
 
     fun getStartRingtoneUri(): String? = prefs.getString(KEY_URI_START, null)
@@ -29,24 +41,29 @@ class BellPreferences(context: Context) {
     }
 
     fun getPeriods(): List<BellPeriod> {
-        val raw = prefs.getString(KEY_PERIODS, null) ?: return defaultPeriods()
+        val defaults = defaultPeriods()
+        val raw = prefs.getString(KEY_PERIODS, null) ?: return defaults
         return try {
             val arr = JSONArray(raw)
             buildList {
-                for (i in 0 until arr.length()) {
-                    val o = arr.getJSONObject(i)
-                    add(
-                        BellPeriod(
-                            o.getInt("sh"),
-                            o.getInt("sm"),
-                            o.getInt("eh"),
-                            o.getInt("em"),
+                for (i in 0 until ScheduleSlots.PERIOD_COUNT) {
+                    if (i < arr.length()) {
+                        val o = arr.getJSONObject(i)
+                        add(
+                            BellPeriod(
+                                o.getInt("sh"),
+                                o.getInt("sm"),
+                                o.getInt("eh"),
+                                o.getInt("em"),
+                            ),
                         )
-                    )
+                    } else {
+                        add(defaults[i])
+                    }
                 }
             }
         } catch (_: Exception) {
-            defaultPeriods()
+            defaults
         }
     }
 
@@ -59,22 +76,31 @@ class BellPreferences(context: Context) {
                     put("sm", p.startMinute)
                     put("eh", p.endHour)
                     put("em", p.endMinute)
-                }
+                },
             )
         }
         prefs.edit().putString(KEY_PERIODS, arr.toString()).apply()
     }
 
+    /** 上午 4 节、下午 4 节、晚上 2 节，时间可按需改 */
     private fun defaultPeriods(): List<BellPeriod> = listOf(
         BellPeriod(8, 0, 8, 45),
         BellPeriod(8, 55, 9, 40),
         BellPeriod(10, 0, 10, 45),
         BellPeriod(10, 55, 11, 40),
+        BellPeriod(14, 0, 14, 45),
+        BellPeriod(14, 55, 15, 40),
+        BellPeriod(16, 0, 16, 45),
+        BellPeriod(16, 55, 17, 40),
+        BellPeriod(19, 0, 19, 45),
+        BellPeriod(19, 55, 20, 40),
     )
 
     companion object {
         private const val PREFS_NAME = "kechengbiao_bell"
-        private const val KEY_ENABLED = "enabled"
+        private const val KEY_MORNING = "slot_morning"
+        private const val KEY_AFTERNOON = "slot_afternoon"
+        private const val KEY_EVENING = "slot_evening"
         private const val KEY_URI_START = "uri_start"
         private const val KEY_URI_END = "uri_end"
         private const val KEY_PERIODS = "periods"
