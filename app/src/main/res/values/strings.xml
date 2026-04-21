@@ -1,0 +1,19 @@
+<resources>
+    <string name="app_name">课程铃</string>
+    <string name="switch_broadcast">开启到点播报</string>
+    <string name="label_start_tone">上课铃声</string>
+    <string name="label_end_tone">下课铃声</string>
+    <string name="pick_audio">选择音频</string>
+    <string name="tone_not_set">未选择（将使用系统默认闹钟音）</string>
+    <string name="tone_selected">已选择音频文件</string>
+    <string name="period_times_title">每天固定节次时间（按本地时区、次日自动重复）</string>
+    <string name="period_label">第 %1$d 节</string>
+    <string name="btn_class_start">上课</string>
+    <string name="btn_class_end">下课</string>
+    <string name="btn_save_reschedule">保存并重排闹钟</string>
+    <string name="btn_alarm_permission">闹钟与电池设置</string>
+    <string name="channel_ring_name">打铃播报</string>
+    <string name="notify_ring_title">课程铃</string>
+    <string name="notify_start_class">上课铃</string>
+    <string name="notify_end_class">下课铃</string>
+</resources>
